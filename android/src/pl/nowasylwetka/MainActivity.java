@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
+        web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
@@ -62,6 +63,15 @@ public class MainActivity extends Activity {
         if (!checking) {
             checking = true;
             new Thread(this::update).start();
+        }
+    }
+
+    /** The only thing the page can ask of the phone: open the system share sheet with a text. */
+    private class Bridge {
+        @JavascriptInterface
+        public void share(String text) {
+            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+            startActivity(Intent.createChooser(send, "Udostępnij raport"));
         }
     }
 

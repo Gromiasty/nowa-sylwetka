@@ -19,6 +19,7 @@ header{background:var(--sky);color:var(--skyink);border-radius:0 0 28px 28px;pad
 h1{font:700 2.5rem/1 var(--disp);margin:0}
 .sub{margin:6px 0 0;opacity:.8}
 .sub b{color:var(--bolt);font-weight:600}
+.ring[hidden]{display:none}
 .ring{--p:0;flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--bolt) calc(var(--p)*1%),#ffffff26 0);transition:--p .4s}
 .ring span{width:62px;height:62px;border-radius:50%;background:var(--sky);display:grid;place-items:center;font:700 1.35rem var(--disp);font-variant-numeric:tabular-nums}
 @property --p{syntax:'<number>';inherits:false;initial-value:0}
@@ -53,9 +54,22 @@ input:checked+div b{text-decoration:line-through}
 .ex figure img{display:block;width:100%;max-height:340px;object-fit:contain;border-radius:12px}
 .ex figure img+img,.ex.alt figure img:first-child{display:none}
 .ex.alt figure img+img{display:block}
+.log{border-top:1px solid var(--line);padding:10px 14px 12px}
+.log p{margin:0 0 6px;color:var(--mute);font-size:.9rem}
+.row{display:flex;align-items:center;gap:8px;margin-top:6px}
+.row i{flex:none;width:52px;font-style:normal;color:var(--mute);font-size:.9rem}
+.row input,.form input{appearance:auto;flex:1;width:100%;min-width:0;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;text-align:center;cursor:text;display:block}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px}
+.form b,.chart b{display:block;font:700 1.2rem var(--disp)}
+.chart{padding:14px}
+.chart span{color:var(--mute);font-size:.9rem}
+.chart svg{display:block;width:100%;height:auto;margin-top:8px}
+.chart text{fill:var(--mute);font-size:11px}
+.big{width:100%;padding:14px;border-radius:14px;background:var(--bolt);color:#17233b;font:700 1.25rem var(--disp)}
+textarea{width:100%;height:220px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:14px/1.4 var(--body);padding:10px}
 .note{color:var(--mute);font-size:.9rem;margin:14px 4px}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
-.tabs div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tabs div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .tabs button{padding:10px 0;border-radius:12px;font:700 1.15rem var(--disp);color:var(--mute)}
 .tabs button[aria-pressed="true"]{background:var(--sky);color:var(--skyink)}
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--bolt);outline-offset:2px}
@@ -72,7 +86,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <div id="list"></div>
 <p class="note" id="note"></p>
 </main>
-<nav class="tabs" aria-label="Widok"><div><button id="tJ">Jedzenie</button><button id="tT">Trening</button><button id="tZ">Zakupy</button></div></nav>
+<nav class="tabs" aria-label="Widok"><div><button id="tJ">Jedzenie</button><button id="tT">Trening</button><button id="tZ">Zakupy</button><button id="tP">Postępy</button></div></nav>
 <script>
 const names=['Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota','Niedziela'],short=['Pn','Wt','Śr','Cz','Pt','So','Nd'];
 const wake=['Po przebudzeniu','Shake 30 g białka, banan'];
@@ -128,24 +142,91 @@ try{mem=JSON.parse(localStorage.getItem('sylwetka')||'{}')||{}}catch(e){}
 const $=id=>document.getElementById(id);
 const dateOf=d=>{const x=new Date(monday);x.setDate(x.getDate()+d);return x};
 const key=(d,t,i)=>{const x=dateOf(d);return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate()+':'+t+i};
+// Dziennik zostaje tylko w telefonie (localStorage), osobno od odhaczeń.
+let log={};
+try{log=JSON.parse(localStorage.getItem('sylwetka-log')||'{}')||{}}catch(e){}
+log.lifts=log.lifts||{};log.body=log.body||{};
+const saveLog=()=>{try{localStorage.setItem('sylwetka-log',JSON.stringify(log))}catch(x){}};
+const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>=0?n:null};
+const fmt=n=>n==null?'':String(n).replace('.',',');
+const short_=d=>d.slice(8)+'.'+d.slice(5,7);
+const timed=n=>n==='Plank';
+const sets=(s,n)=>s.filter(x=>x&&(x[0]!=null||x[1]!=null)).map(x=>timed(n)?(x[1]!=null?fmt(x[1])+' s':fmt(x[0])+' kg'):(x[0]!=null?fmt(x[0])+' kg':'')+(x[1]!=null?' × '+fmt(x[1]):'')).join(', ');
+function logBox(m){
+  const n=m[0],count=+(/^\d+/.exec(m[1])||[0])[0];if(!count)return'';
+  const date=iso(dateOf(day)),all=log.lifts[n]||{},cur=all[date]||[];
+  const prev=Object.keys(all).filter(d=>d<date&&sets(all[d],n)).sort().pop(),old=prev?all[prev]:[];
+  const field=(i,j,label)=>`<input type="text" inputmode="decimal" data-ex="${n}" data-s="${i}" data-j="${j}" aria-label="${n}, seria ${i+1}, ${label}" placeholder="${old[i]&&old[i][j]!=null?fmt(old[i][j]):label}" value="${cur[i]?fmt(cur[i][j]):''}">`;
+  return `<div class="log"><p>${prev?`Ostatnio ${short_(prev)}: ${sets(old,n)}`:'Wpisz, co zrobisz. Zapisuje się samo.'}</p>${Array.from({length:count},(_,i)=>`<div class="row"><i>Seria ${i+1}</i>${field(i,0,'kg')}${field(i,1,timed(n)?'sekundy':'powt.')}</div>`).join('')}</div>`;
+}
+const series=k=>Object.keys(log.body).sort().filter(d=>log.body[d][k]!=null).map(d=>[d,log.body[d][k]]);
+function chart(title,unit,k){
+  const pts=series(k);
+  if(!pts.length)return `<div class="card chart"><b>${title}</b><span>Brak pomiarów.</span></div>`;
+  const vals=pts.map(p=>p[1]),lo=Math.min(...vals)-1,hi=Math.max(...vals)+1,t=d=>Date.parse(d),t0=t(pts[0][0]),span=t(pts[pts.length-1][0])-t0;
+  const xy=pts.map(p=>[span?40+270*(t(p[0])-t0)/span:175,100-90*(p[1]-lo)/(hi-lo)]);
+  const diff=Math.round(10*(vals[vals.length-1]-vals[0]))/10;
+  return `<div class="card chart"><b>${title}: ${fmt(vals[vals.length-1])} ${unit}</b><span>${pts.length>1?`Zmiana od ${short_(pts[0][0])}: ${diff>0?'+':''}${fmt(diff)} ${unit}`:'Wykres urośnie od drugiego pomiaru.'}</span>
+<svg viewBox="0 0 320 122" role="img" aria-label="${title}, wykres"><text x="0" y="14">${fmt(Math.round(hi))}</text><text x="0" y="102">${fmt(Math.round(lo))}</text><text x="40" y="118">${short_(pts[0][0])}</text><text x="310" y="118" text-anchor="end">${short_(pts[pts.length-1][0])}</text>
+<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${xy.join(' ')}"/>${xy.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--bolt)"/>`).join('')}</svg></div>`;
+}
+function progress(){
+  const b=log.body[iso(now)]||{};
+  const field=(k,label)=>`<div><b>${label}</b><input type="text" inputmode="decimal" data-body="${k}" aria-label="${label}" value="${fmt(b[k])}"></div>`;
+  return `<div class="card form">${field('w','Waga (kg)')}${field('p','Pas (cm)')}</div><div id="charts">${charts()}</div><button class="big" id="share">Udostępnij raport</button><div id="out"></div>`;
+}
+const charts=()=>chart('Waga','kg','w')+chart('Pas','cm','p');
+function report(){
+  const days=Array.from({length:7},(_,i)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-6+i));
+  const out=[`Raport z 7 dni (${short_(iso(days[0]))}–${short_(iso(days[6]))}). Oceń postępy i powiedz, co zmienić w diecie i treningu.`];
+  for(const x of days){
+    const d=iso(x),k=x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate()+':',wd=(x.getDay()+6)%7,lines=[];
+    const b=log.body[d]||{};
+    if(b.w!=null)lines.push('waga '+fmt(b.w)+' kg');
+    if(b.p!=null)lines.push('pas '+fmt(b.p)+' cm');
+    const eaten=[...meals(wd),crea].filter((m,i)=>mem[k+'J'+i]).length;
+    if(eaten)lines.push(`posiłki i kreatyna: ${eaten} z ${meals(wd).length+1}`);
+    plan[wd][1].forEach((m,i)=>{const s=sets((log.lifts[m[0]]||{})[d]||[],m[0]);if(s)lines.push(m[0]+': '+s);else if(mem[k+'T'+i])lines.push(m[0]+': zrobione')});
+    if(lines.length)out.push(`\n${names[wd]} ${short_(d)} (${plan[wd][0]})\n- `+lines.join('\n- '));
+  }
+  if(out.length===1)out.push('\nBrak zapisów.');
+  for(const [k,label,unit] of [['w','Waga','kg'],['p','Pas','cm']]){const s=series(k);if(s.length>1)out.push(`\n${label} od początku: ${fmt(s[0][1])} → ${fmt(s[s.length-1][1])} ${unit} (od ${short_(s[0][0])})`)}
+  return out.join('\n');
+}
+function share(){
+  const text=report();
+  if(window.Android?.share)return Android.share(text);
+  if(navigator.share)return navigator.share({text}).catch(()=>{});
+  $('out').innerHTML='<p class="note">Zainstaluj nową wersję aplikacji albo skopiuj raport ręcznie.</p><textarea readonly></textarea>';
+  $('out').querySelector('textarea').value=text;
+}
 function draw(){
   $('days').innerHTML=short.map((n,i)=>`<button data-d="${i}" aria-pressed="${i===day}" class="${i===today?'today':''}" aria-label="${names[i]}, ${plan[i][0]}">${n}<b>${dateOf(i).getDate()}</b><i class="${[0,1,3,4].includes(i)?'gym':''}"></i></button>`).join('');
   $('title').textContent=day===today?'Dziś':names[day];
   $('sub').innerHTML=(day===today?names[day]+', ':'')+dateOf(day).toLocaleDateString('pl-PL',{day:'numeric',month:'long'})+'<br><b>'+plan[day][0]+'</b>';
-  $('tJ').setAttribute('aria-pressed',tab==='J');$('tT').setAttribute('aria-pressed',tab==='T');$('tZ').setAttribute('aria-pressed',tab==='Z');
+  $('tJ').setAttribute('aria-pressed',tab==='J');$('tT').setAttribute('aria-pressed',tab==='T');$('tZ').setAttribute('aria-pressed',tab==='Z');$('tP').setAttribute('aria-pressed',tab==='P');
+  if(tab==='P'){$('list').innerHTML=progress();$('note').textContent='Waż się i mierz pas rano, przed śniadaniem. Dane są tylko w tym telefonie; odinstalowanie aplikacji je kasuje.';count();return}
   const items=tab==='J'?[...meals(day),crea]:tab==='T'?plan[day][1]:shop,kd=tab==='Z'?0:day;
-  $('list').innerHTML=items.map((m,i)=>`<div class="card"><label><input type="checkbox" id="c${i}" data-k="${key(kd,tab,i)}" ${mem[key(kd,tab,i)]?'checked':''}><div>${body(m,tab)}</div></label>${tab==='T'?anim(m[0]):''}</div>`).join('');
+  $('list').innerHTML=items.map((m,i)=>`<div class="card"><label><input type="checkbox" id="c${i}" data-k="${key(kd,tab,i)}" ${mem[key(kd,tab,i)]?'checked':''}><div>${body(m,tab)}</div></label>${tab==='T'?logBox(m)+anim(m[0]):''}</div>`).join('');
   $('note').textContent=tab==='Z'?'Zakupy na cały tydzień dla jednej osoby. Białko w proszku i kreatynę masz osobno.':tab==='J'?'Cel dnia: ok. 2600 kcal i 190 g białka. Gramatury i kalorie są orientacyjne.':(plan[day]===rest||plan[day]===cardio?'':'W każdej serii zostaw 1–2 powtórzenia zapasu. Gdy zrobisz górny zakres we wszystkich seriach, dołóż ciężar.');
   count();
 }
 function count(){
-  const all=[...$('list').querySelectorAll('input')],n=all.filter(c=>c.checked).length;
+  const all=[...$('list').querySelectorAll('input[type=checkbox]')],n=all.filter(c=>c.checked).length;
   const p=all.length?Math.round(100*n/all.length):0;$('ring').style.setProperty('--p',p);$('ring').setAttribute('aria-label','Postęp '+p+'%');$('pct').textContent=p+'%';
-  $('count').textContent=({J:'Posiłki',T:'Trening',Z:'Lista zakupów'})[tab]+`: ${n} z ${all.length}`;
+  $('ring').hidden=tab==='P';
+  $('count').textContent=tab==='P'?'Postępy':({J:'Posiłki',T:'Trening',Z:'Lista zakupów'})[tab]+`: ${n} z ${all.length}`;
 }
 $('days').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset.d;if(d!==undefined){day=+d;draw()}});
-['J','T','Z'].forEach(t=>$('t'+t).onclick=()=>{tab=t;draw();scrollTo(0,0)});
-$('list').addEventListener('change',e=>{mem[e.target.dataset.k]=e.target.checked;try{localStorage.setItem('sylwetka',JSON.stringify(mem))}catch(x){}count()});
+['J','T','Z','P'].forEach(t=>$('t'+t).onclick=()=>{tab=t;if(t==='P')day=today;draw();scrollTo(0,0)});
+$('list').addEventListener('input',e=>{
+  const {ex,s,j,body}=e.target.dataset,v=num(e.target.value);
+  if(ex){const date=iso(dateOf(day)),a=((log.lifts[ex]=log.lifts[ex]||{})[date]=log.lifts[ex][date]||[]);(a[s]=a[s]||[null,null])[j]=v;saveLog()}
+  if(body){const d=iso(now);(log.body[d]=log.body[d]||{})[body]=v;saveLog();$('charts').innerHTML=charts()}
+});
+$('list').addEventListener('click',e=>{if(e.target.id==='share')share()});
+$('list').addEventListener('change',e=>{if(e.target.type!=='checkbox')return;mem[e.target.dataset.k]=e.target.checked;try{localStorage.setItem('sylwetka',JSON.stringify(mem))}catch(x){}count()});
 const state=()=>({day,tab});
 window.claude?.hot?.snapshot?.(state);
 const start=s=>{if(s&&s.tab){day=s.day;tab=s.tab}draw()};
