@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nowa sylwetka</title>
+<meta name="claude:search" content="Aplikacja na telefon z planem dnia: posiłki i ćwiczenia na każdy dzień tygodnia. Można odhaczać zjedzone posiłki i zrobione ćwiczenia. Dziennik diety i treningu siłowego po polsku.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* układ: burzowy nagłówek z dniem i pierścieniem postępu, karty do odhaczania, zakładki pod kciukiem */
+:root{--bg:#e9edf3;--card:#fff;--ink:#131b2a;--mute:#586479;--line:#d5dce7;--sky:#17233b;--skyink:#f2f5fa;--bolt:#f2b72e;--acc:#2856a8;--done:#eef1f6;--disp:'Barlow Condensed','Arial Narrow',sans-serif;--body:Barlow,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c111c;--card:#161e2e;--ink:#e9eef7;--mute:#96a2b8;--line:#28344a;--sky:#1a2742;--acc:#8fb4ff;--done:#111827;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c111c;--card:#161e2e;--ink:#e9eef7;--mute:#96a2b8;--line:#28344a;--sky:#1a2742;--acc:#8fb4ff;--done:#111827;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--body)}
+header{background:var(--sky);color:var(--skyink);border-radius:0 0 28px 28px;padding:18px 16px 16px}
+.wrap{max-width:520px;margin:0 auto}
+.hero{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font:700 2.5rem/1 var(--disp);margin:0}
+.sub{margin:6px 0 0;opacity:.8}
+.sub b{color:var(--bolt);font-weight:600}
+.ring{--p:0;flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--bolt) calc(var(--p)*1%),#ffffff26 0);transition:--p .4s}
+.ring span{width:62px;height:62px;border-radius:50%;background:var(--sky);display:grid;place-items:center;font:700 1.35rem var(--disp);font-variant-numeric:tabular-nums}
+@property --p{syntax:'<number>';inherits:false;initial-value:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:16px}
+#days button{display:flex;flex-direction:column;align-items:center;padding:7px 0 6px;border-radius:14px;font-size:.8rem;min-width:0}
+#days b{font:700 1.3rem/1.15 var(--disp)}
+#days i{width:5px;height:5px;border-radius:50%;margin-top:3px}
+#days i.gym{background:var(--bolt)}
+#days .today{box-shadow:inset 0 0 0 1px #ffffff55}
+#days button[aria-pressed="true"]{background:var(--bolt);color:#17233b}
+#days button[aria-pressed="true"] i.gym{background:#17233b}
+main{max-width:520px;margin:0 auto;padding:16px 16px 100px}
+.count{font:600 1.25rem var(--disp);margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:10px;overflow:hidden}
+.card:has(input:checked){background:var(--done)}
+label{display:flex;gap:14px;align-items:flex-start;padding:14px;cursor:pointer}
+input{appearance:none;flex:none;width:28px;height:28px;margin:0;border:2px solid var(--line);border-radius:50%;display:grid;place-items:center;cursor:pointer}
+input:checked{background:var(--bolt);border-color:var(--bolt)}
+input:checked::after{content:'';width:7px;height:13px;margin-top:-3px;border:solid #17233b;border-width:0 3px 3px 0;transform:rotate(45deg)}
+label div{min-width:0}
+label b{display:block;font:700 1.3rem/1.15 var(--disp);margin-top:2px}
+label span{display:block;color:var(--mute);font-size:.95rem;margin-top:3px}
+label em{display:inline-block;margin-top:6px;font:700 1.05rem var(--disp);font-style:normal;color:var(--acc);border:1px solid var(--line);border-radius:8px;padding:1px 9px}
+input:checked+div{opacity:.5}
+input:checked+div b{text-decoration:line-through}
+.ex summary{display:flex;align-items:center;gap:12px;padding:8px 14px;border-top:1px solid var(--line);list-style:none;cursor:pointer;color:var(--acc);font-weight:600}
+.ex summary::-webkit-details-marker{display:none}
+.ex summary img{width:64px;height:44px;object-fit:cover;border-radius:8px}
+.ex[open] summary img{display:none}
+.ex figure{margin:0;padding:0 10px 10px}
+.ex figure img{display:block;width:100%;max-height:340px;object-fit:contain;border-radius:12px}
+.ex figure img+img,.ex.alt figure img:first-child{display:none}
+.ex.alt figure img+img{display:block}
+.note{color:var(--mute);font-size:.9rem;margin:14px 4px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+.tabs div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tabs button{padding:10px 0;border-radius:12px;font:700 1.15rem var(--disp);color:var(--mute)}
+.tabs button[aria-pressed="true"]{background:var(--sky);color:var(--skyink)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--bolt);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.ring{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="hero"><div><h1 id="title"></h1><p class="sub" id="sub"></p></div><div class="ring" id="ring" role="img"><span id="pct"></span></div></div>
+<nav id="days" aria-label="Dzień tygodnia"></nav>
+</div></header>
+<main>
+<p class="count" id="count"></p>
+<div id="list"></div>
+<p class="note" id="note"></p>
+</main>
+<nav class="tabs" aria-label="Widok"><div><button id="tJ">Jedzenie</button><button id="tT">Trening</button><button id="tZ">Zakupy</button></div></nav>
+<script>
+const names=['Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota','Niedziela'],short=['Pn','Wt','Śr','Cz','Pt','So','Nd'];
+const wake=['Po przebudzeniu','Shake 30 g białka, banan'];
+const oats=['Śniadanie w pracy','100 g płatków owsianych, 200 g skyru (przygotuj wieczorem)'];
+const weekend=['Śniadanie','150 g chleba pełnoziarnistego, 200 g serka wiejskiego'];
+const weekendSat=[weekend[0],weekend[1]+', pół ogórka'];
+const pasta=p=>`100 g makaronu pełnoziarnistego, ${p}, 100 g passaty, 10 ml oliwy`;
+const rice=p=>`100 g ryżu, ${p}, 200 g mrożonych brokułów, 10 ml oliwy`;
+const potato=p=>`375 g ziemniaków, ${p}, 125 g pomidorów, pół ogórka, 10 ml oliwy`;
+const ch='150 g piersi z kurczaka',beef='200 g chudej mielonej wołowiny',tuna='1 puszka tuńczyka',sal='125 g łososia';
+const eggs='2 jajka, 200 g serka wiejskiego, 100 g chleba, pół ogórka',quark='250 g chudego twarogu, 100 g chleba, 15 g orzechów, pół ogórka';
+const week=[
+[oats,pasta(ch),potato(beef),eggs],
+[oats,pasta(ch),potato(beef),eggs],
+[oats,rice(ch),pasta(tuna),quark],
+[oats,rice(ch),potato(ch),eggs],
+[oats,pasta(tuna),rice(sal),eggs],
+[weekendSat,potato(ch),rice(sal),quark],
+[weekend,pasta(ch),rice(ch),eggs]];
+const meals=d=>{const [b,l,o,k]=week[d];return[wake,b,[d<5?'Lunch 12:00':'Lunch',l],[d<5?'Obiad 16:00':'Obiad',o],['Kolacja',k]]};
+const shop=[
+['Pierś z kurczaka','2 × 600 g, połowę zamroź od razu'],['Chuda mielona wołowina','400 g'],['Łosoś mrożony','250 g (2 × 125 g)'],['Tuńczyk w wodzie','2 puszki'],
+['Jajka','10 sztuk'],['Serek wiejski','7 × 200 g'],['Skyr naturalny','2 × 500 g'],['Chudy twaróg','500 g'],
+['Płatki owsiane','500 g'],['Makaron pełnoziarnisty','500 g'],['Ryż','500 g'],['Ziemniaki','1,5 kg'],['Chleb pełnoziarnisty','2 × 500 g, jeden zamroź'],
+['Brokuły mrożone','1 kg'],['Passata','500 g'],['Pomidory','500 g'],['Ogórki','6 sztuk'],['Banany','7 sztuk'],
+['Zapas na kilka tygodni','Oliwa i orzechy (30 g na tydzień). Kupuj tylko, gdy się skończą.']];
+const gA=['Góra A',[['Wyciskanie sztangi leżąc','4 × 6–8. Łopaty ściągnięte, stopy stabilnie.'],['Wiosłowanie sztangą','4 × 8–10. Plecy proste, sztanga do brzucha.'],['Wyciskanie hantli nad głowę','3 × 8–10. Napnij brzuch, nie wyginaj lędźwi.'],['Ściąganie drążka wyciągu','3 × 10–12. Łokcie w dół, do górnej klatki.'],['Wznosy hantli bokiem','4 × 12–15. Lekko, łokcie prowadzą ruch.'],['Uginanie ramion (biceps)','3 × 10–12'],['Prostowanie na wyciągu (triceps)','3 × 10–12']]];
+const lA=['Dół A',[['Przysiad ze sztangą','4 × 6–8. Kolana w linii palców.'],['Rumuński martwy ciąg','3 × 8–10. Biodra w tył, plecy proste.'],['Wykroki z hantlami','3 × 10 na nogę'],['Wspięcia na łydki','4 × 12–15. Pełny zakres.'],['Plank','3 serie po 30–60 s']]];
+const gB=['Góra B',[['Wyciskanie hantli na skosie','4 × 8–10. Ławka ok. 30°.'],['Podciąganie','4 × 6–10. Z gumą lub na maszynie, jeśli trzeba.'],['Wyciskanie żołnierskie','3 × 6–8. Napięte pośladki i brzuch.'],['Wiosłowanie na wyciągu siedząc','3 × 10–12'],['Face pull','3 × 15. Linka do czoła, łokcie wysoko.'],['Wznosy hantli bokiem','3 × 15'],['Biceps i triceps','3 × 10–12 każde']]];
+const lB=['Dół B',[['Martwy ciąg','3 × 5. Sztanga blisko nóg, plecy proste.'],['Suwnica','3 × 10–12'],['Uginanie nóg na maszynie','3 × 10–12'],['Hip thrust','3 × 8–10'],['Unoszenie nóg w zwisie','3 × 10–15']]];
+const pics={
+'Wyciskanie sztangi leżąc':['Barbell_Bench_Press_-_Medium_Grip'],'Wiosłowanie sztangą':['Bent_Over_Barbell_Row'],
+'Wyciskanie hantli nad głowę':['Dumbbell_Shoulder_Press'],'Ściąganie drążka wyciągu':['Wide-Grip_Lat_Pulldown'],
+'Wznosy hantli bokiem':['Side_Lateral_Raise'],'Uginanie ramion (biceps)':['Dumbbell_Bicep_Curl'],
+'Prostowanie na wyciągu (triceps)':['Triceps_Pushdown'],'Przysiad ze sztangą':['Barbell_Squat'],
+'Rumuński martwy ciąg':['Romanian_Deadlift'],'Wykroki z hantlami':['Dumbbell_Lunges'],
+'Wspięcia na łydki':['Smith_Machine_Calf_Raise'],'Plank':['Plank'],'Wyciskanie hantli na skosie':['Incline_Dumbbell_Press'],
+'Podciąganie':['Pullups'],'Wyciskanie żołnierskie':['Standing_Military_Press'],'Wiosłowanie na wyciągu siedząc':['Seated_Cable_Rows'],
+'Face pull':['Face_Pull'],'Biceps i triceps':['Dumbbell_Bicep_Curl','Triceps_Pushdown'],'Martwy ciąg':['Barbell_Deadlift'],
+'Suwnica':['Leg_Press'],'Uginanie nóg na maszynie':['Lying_Leg_Curls'],'Hip thrust':['Barbell_Hip_Thrust'],
+'Unoszenie nóg w zwisie':['Hanging_Leg_Raise']};
+const anim=n=>pics[n]?`<details class="ex"><summary><img src="https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/${pics[n][0]}/1.jpg" alt="">Pokaż ruch</summary>${pics[n].map(p=>`<figure><img loading="lazy" src="https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/${p}/0.jpg" alt="${n}, pozycja początkowa"><img loading="lazy" src="https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/${p}/1.jpg" alt="${n}, pozycja końcowa"></figure>`).join('')}</details>`:'';
+const body=(m,t)=>{const r=t==='T'&&/^(\d+ (×|serie)[^.]*?)(\.\s|$)/.exec(m[1]);return `<b>${m[0]}</b>${r?`<em>${r[1]}</em>${m[1].slice(r[0].length)?`<span>${m[1].slice(r[0].length)}</span>`:''}`:`<span>${m[1]}</span>`}`};
+setInterval(()=>document.querySelectorAll('.ex[open]').forEach(e=>e.classList.toggle('alt')),1000);
+const cardio=['Cardio i kroki',[['Lekkie cardio','20–30 min: rower, orbitrek lub szybki spacer'],['Kroki','8–10 tys.']]];
+const rest=['Odpoczynek',[['Kroki','8–10 tys.'],['Rozciąganie','10 min']]];
+const plan=[gA,lA,cardio,gB,lB,rest,rest];
+const crea=['Kreatyna','3–5 g, codziennie'];
+const now=new Date(),today=(now.getDay()+6)%7;
+const monday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-today);
+let day=today,tab='J',mem={};
+try{mem=JSON.parse(localStorage.getItem('sylwetka')||'{}')||{}}catch(e){}
+const $=id=>document.getElementById(id);
+const dateOf=d=>{const x=new Date(monday);x.setDate(x.getDate()+d);return x};
+const key=(d,t,i)=>{const x=dateOf(d);return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate()+':'+t+i};
+function draw(){
+  $('days').innerHTML=short.map((n,i)=>`<button data-d="${i}" aria-pressed="${i===day}" class="${i===today?'today':''}" aria-label="${names[i]}, ${plan[i][0]}">${n}<b>${dateOf(i).getDate()}</b><i class="${[0,1,3,4].includes(i)?'gym':''}"></i></button>`).join('');
+  $('title').textContent=day===today?'Dziś':names[day];
+  $('sub').innerHTML=(day===today?names[day]+', ':'')+dateOf(day).toLocaleDateString('pl-PL',{day:'numeric',month:'long'})+'<br><b>'+plan[day][0]+'</b>';
+  $('tJ').setAttribute('aria-pressed',tab==='J');$('tT').setAttribute('aria-pressed',tab==='T');$('tZ').setAttribute('aria-pressed',tab==='Z');
+  const items=tab==='J'?[...meals(day),crea]:tab==='T'?plan[day][1]:shop,kd=tab==='Z'?0:day;
+  $('list').innerHTML=items.map((m,i)=>`<div class="card"><label><input type="checkbox" id="c${i}" data-k="${key(kd,tab,i)}" ${mem[key(kd,tab,i)]?'checked':''}><div>${body(m,tab)}</div></label>${tab==='T'?anim(m[0]):''}</div>`).join('');
+  $('note').textContent=tab==='Z'?'Zakupy na cały tydzień dla jednej osoby. Białko w proszku i kreatynę masz osobno.':tab==='J'?'Cel dnia: ok. 2600 kcal i 190 g białka. Gramatury i kalorie są orientacyjne.':(plan[day]===rest||plan[day]===cardio?'':'W każdej serii zostaw 1–2 powtórzenia zapasu. Gdy zrobisz górny zakres we wszystkich seriach, dołóż ciężar.');
+  count();
+}
+function count(){
+  const all=[...$('list').querySelectorAll('input')],n=all.filter(c=>c.checked).length;
+  const p=all.length?Math.round(100*n/all.length):0;$('ring').style.setProperty('--p',p);$('ring').setAttribute('aria-label','Postęp '+p+'%');$('pct').textContent=p+'%';
+  $('count').textContent=({J:'Posiłki',T:'Trening',Z:'Lista zakupów'})[tab]+`: ${n} z ${all.length}`;
+}
+$('days').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset.d;if(d!==undefined){day=+d;draw()}});
+['J','T','Z'].forEach(t=>$('t'+t).onclick=()=>{tab=t;draw();scrollTo(0,0)});
+$('list').addEventListener('change',e=>{mem[e.target.dataset.k]=e.target.checked;try{localStorage.setItem('sylwetka',JSON.stringify(mem))}catch(x){}count()});
+const state=()=>({day,tab});
+window.claude?.hot?.snapshot?.(state);
+const start=s=>{if(s&&s.tab){day=s.day;tab=s.tab}draw()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
