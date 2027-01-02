@@ -152,13 +152,23 @@ const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&
 const fmt=n=>n==null?'':String(n).replace('.',',');
 const short_=d=>d.slice(8)+'.'+d.slice(5,7);
 const timed=n=>n==='Plank';
-const sets=(s,n)=>s.filter(x=>x&&(x[0]!=null||x[1]!=null)).map(x=>timed(n)?(x[1]!=null?fmt(x[1])+' s':fmt(x[0])+' kg'):(x[0]!=null?fmt(x[0])+' kg':'')+(x[1]!=null?' × '+fmt(x[1]):'')).join(', ');
+// Seria to [kg, powtórzenia]; ciężar wpisuje się raz, starsze wpisy mogą mieć go w każdej serii.
+const kgOf=s=>(s.find(x=>x&&x[0]!=null)||[null])[0];
+function sets(s,n){
+  const f=s.filter(x=>x&&(x[0]!=null||x[1]!=null));if(!f.length)return'';
+  const reps=f.filter(x=>x[1]!=null).map(x=>fmt(x[1])+(timed(n)?' s':''));
+  if(timed(n))return reps.join(', ');
+  const kgs=[...new Set(f.filter(x=>x[0]!=null).map(x=>x[0]))];
+  if(kgs.length>1)return f.map(x=>(x[0]!=null?fmt(x[0])+' kg':'')+(x[1]!=null?' × '+fmt(x[1]):'')).join(', ');
+  return [kgs.length?fmt(kgs[0])+' kg':'',reps.join(', ')].filter(Boolean).join(' × ');
+}
 function logBox(m){
   const n=m[0],count=+(/^\d+/.exec(m[1])||[0])[0];if(!count)return'';
   const date=iso(dateOf(day)),all=log.lifts[n]||{},cur=all[date]||[];
   const prev=Object.keys(all).filter(d=>d<date&&sets(all[d],n)).sort().pop(),old=prev?all[prev]:[];
-  const field=(i,j,label)=>`<input type="text" inputmode="decimal" data-ex="${n}" data-s="${i}" data-j="${j}" aria-label="${n}, seria ${i+1}, ${label}" placeholder="${old[i]&&old[i][j]!=null?fmt(old[i][j]):label}" value="${cur[i]?fmt(cur[i][j]):''}">`;
-  return `<div class="log"><p>${prev?`Ostatnio ${short_(prev)}: ${sets(old,n)}`:'Wpisz, co zrobisz. Zapisuje się samo.'}</p>${Array.from({length:count},(_,i)=>`<div class="row"><i>Seria ${i+1}</i>${field(i,0,'kg')}${field(i,1,timed(n)?'sekundy':'powt.')}</div>`).join('')}</div>`;
+  const input=(i,j,label,name,was,is)=>`<input type="text" inputmode="decimal" data-ex="${n}" data-s="${i}" data-j="${j}" aria-label="${n}, ${name}" placeholder="${was!=null?fmt(was):label}" value="${fmt(is)}">`;
+  const weight=timed(n)?'':`<div class="row"><i>Ciężar</i>${input(0,0,'kg','ciężar w kg',kgOf(old),kgOf(cur))}</div>`;
+  return `<div class="log"><p>${prev?`Ostatnio ${short_(prev)}: ${sets(old,n)}`:'Wpisz, co zrobisz. Zapisuje się samo.'}</p>${weight}${Array.from({length:count},(_,i)=>`<div class="row"><i>Seria ${i+1}</i>${input(i,1,timed(n)?'sekundy':'powt.',`seria ${i+1}`,old[i]&&old[i][1],cur[i]&&cur[i][1])}</div>`).join('')}</div>`;
 }
 const series=k=>Object.keys(log.body).sort().filter(d=>log.body[d][k]!=null).map(d=>[d,log.body[d][k]]);
 function chart(title,unit,k){
@@ -222,7 +232,7 @@ $('days').addEventListener('click',e=>{const d=e.target.closest('button')?.datas
 ['J','T','Z','P'].forEach(t=>$('t'+t).onclick=()=>{tab=t;if(t==='P')day=today;draw();scrollTo(0,0)});
 $('list').addEventListener('input',e=>{
   const {ex,s,j,body}=e.target.dataset,v=num(e.target.value);
-  if(ex){const date=iso(dateOf(day)),a=((log.lifts[ex]=log.lifts[ex]||{})[date]=log.lifts[ex][date]||[]);(a[s]=a[s]||[null,null])[j]=v;saveLog()}
+  if(ex){const date=iso(dateOf(day)),a=((log.lifts[ex]=log.lifts[ex]||{})[date]=log.lifts[ex][date]||[]);if(j==='0')a.forEach(x=>x&&(x[0]=null));(a[s]=a[s]||[null,null])[j]=v;saveLog()}
   if(body){const d=iso(now);(log.body[d]=log.body[d]||{})[body]=v;saveLog();$('charts').innerHTML=charts()}
 });
 $('list').addEventListener('click',e=>{if(e.target.id==='share')share()});
